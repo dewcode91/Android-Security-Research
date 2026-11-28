@@ -1,553 +1,198 @@
-# Android Emulator Security Research Cheatsheet
+# Emulator & Simulator Command Line Guide
 
-## Quick Start
-
-```bash
-# Gain root access
-adb root
-
-# Enter shell as root
-adb shell
-
-# Check if you have root
-whoami  # Should output: root
-```
+This guide covers all the essential terminal commands to manage, launch, and interact with **Android Emulators** and **iOS Simulators**.
 
 ---
 
-## ADB Connection & Setup
+## 📱 Android Emulator (AVD)
 
+The Android `emulator` tool is located inside your Android SDK directory (typically `~/Library/Android/sdk/emulator` on macOS, `%LOCALAPPDATA%\Android\Sdk\emulator` on Windows, or `~/Android/Sdk/emulator` on Linux).
+
+### 1. List Available Emulators
+Before running an emulator, list all created Android Virtual Devices (AVDs) to get their exact names.
 ```bash
-# Start adb server
-adb start-server
+emulator -list-avds
+```
 
-# List connected devices
+### 2. Basic Launch Commands
+Run an emulator using its AVD name (replace `<avd_name>` with the actual name, e.g., `Pixel_8_API_34`):
+```bash
+# Standard launch
+emulator -avd <avd_name>
+
+# Shorthand syntax
+emulator @<avd_name>
+
+# Run in the background (detached from terminal)
+emulator -avd <avd_name> &
+```
+
+### 3. Boot & Performance Options
+Control how the emulator starts up and utilizes system resources.
+```bash
+# Cold boot (ignore saved snapshot and boot from scratch)
+emulator -avd <avd_name> -no-snapshot-load
+
+# Do not save state on exit
+emulator -avd <avd_name> -no-snapshot-save
+
+# Disable snapshots completely (both load and save)
+emulator -avd <avd_name> -no-snapshot
+
+# Wipe all user data (factory reset the emulator)
+emulator -avd <avd_name> -wipe-data
+
+# Headless mode (run without GUI window - great for CI/CD)
+emulator -avd <avd_name> -no-window
+
+# Disable audio (prevents audio driver issues/lag)
+emulator -avd <avd_name> -no-audio
+
+# Disable boot animation for faster startup
+emulator -avd <avd_name> -no-boot-anim
+```
+
+### 4. Hardware & Graphics Acceleration
+```bash
+# Set GPU acceleration mode (auto, host, swiftshader_indirect, off)
+emulator -avd <avd_name> -gpu host
+
+# Set custom RAM size (in MB)
+emulator -avd <avd_name> -memory 4096
+
+# Set number of CPU cores
+emulator -avd <avd_name> -cores 4
+
+# Set internal storage partition size
+emulator -avd <avd_name> -partition-size 8192
+```
+
+### 5. Network & Proxy Configurations
+```bash
+# Configure HTTP proxy
+emulator -avd <avd_name> -http-proxy http://127.0.0.1:8888
+
+# Set custom DNS server
+emulator -avd <avd_name> -dns-server 8.8.8.8
+
+# Simulate network speed (gsm, hscsd, gprs, edge, umts, hsdpa, lte, evdo, full)
+emulator -avd <avd_name> -netspeed edge
+
+# Simulate network latency/delay (none, gprs, edge, umts)
+emulator -avd <avd_name> -netdelay umts
+```
+
+### 6. Managing AVDs (`avdmanager` & `sdkmanager`)
+Located in `cmdline-tools/latest/bin/`:
+```bash
+# List all installed system images and tools
+sdkmanager --list
+
+# Download a system image
+sdkmanager "system-images;android-34;google_apis;x86_64"
+
+# Create a new AVD
+avdmanager create avd -n My_New_AVD -k "system-images;android-34;google_apis;x86_64" -d "pixel_7"
+
+# Delete an AVD
+avdmanager delete avd -n My_New_AVD
+```
+
+### 7. Controlling Running Emulators via ADB
+Once an emulator is running, use Android Debug Bridge (`adb`) to interact with it:
+```bash
+# List all running emulators and connected devices
 adb devices
 
-# Connect to emulator
-adb connect localhost:5555
+# Shut down / kill a specific running emulator
+adb -s emulator-5554 emu kill
 
-# Disconnect
-adb disconnect
+# Install an APK onto the running emulator
+adb -s emulator-5554 install path/to/app.apk
 
-# Reboot emulator
-adb reboot
+# Take a screenshot and save to local machine
+adb -s emulator-5554 exec-out screencap -p > screen.png
 
-# Reboot to bootloader
-adb reboot bootloader
+# Record emulator screen
+adb -s emulator-5554 shell screenrecord /sdcard/demo.mp4
 
-# Kill adb server
-adb kill-server
+# Simulate GPS location (longitude latitude)
+adb -s emulator-5554 emu geo fix -122.084 37.422
 ```
 
 ---
 
-## Device Information
+## 🍎 iOS Simulator (macOS Only)
 
+iOS Simulators are managed using Apple's `simctl` utility via `xcrun`.
+
+### 1. List Available Simulators
 ```bash
-# Get all device properties
-adb shell getprop
+# List all available device types, runtimes, and devices
+xcrun simctl list
 
-# Specific properties
-adb shell getprop ro.build.version.release        # Android version
-adb shell getprop ro.build.version.sdk            # SDK version
-adb shell getprop ro.product.model                # Device model
-adb shell getprop ro.build.fingerprint            # Build fingerprint
-adb shell getprop ro.debuggable                   # Debuggable (1 = yes)
-adb shell getprop persist.sys.locale              # Language/Region
+# List only available devices (with their UDIDs)
+xcrun simctl list devices available
+```
 
-# Get device serial
-adb shell getprop ro.serialno
+### 2. Boot & Open Simulator
+```bash
+# Boot a specific simulator using its UDID or exact Name
+xcrun simctl boot "iPhone 15 Pro"
+# OR using UDID
+xcrun simctl boot <DEVICE_UDID>
 
-# Check SELinux status
-adb shell getenforce
-adb shell setenforce 0  # Disable SELinux (Permissive)
-adb shell setenforce 1  # Enable SELinux (Enforcing)
+# Open the Simulator GUI app
+open -a Simulator
+
+# Boot and open GUI in one command
+xcrun simctl boot "iPhone 15 Pro" && open -a Simulator
+```
+
+### 3. Manage Simulator State & Apps
+```bash
+# Shut down a specific simulator
+xcrun simctl shutdown "iPhone 15 Pro"
+
+# Shut down all running simulators
+xcrun simctl shutdown all
+
+# Erase all content and settings (factory reset)
+xcrun simctl erase "iPhone 15 Pro"
+
+# Install an .app bundle on the booted simulator
+xcrun simctl install booted path/to/YourApp.app
+
+# Launch an installed app using its Bundle ID
+xcrun simctl launch booted com.example.yourapp
+
+# Take a screenshot
+xcrun simctl io booted screenshot screenshot.png
+
+# Record video
+xcrun simctl io booted recordVideo video.mp4
 ```
 
 ---
 
-## File System Access & Permissions
+## 🛠️ Flutter & React Native Shortcuts
 
+If you are using cross-platform frameworks, you can also list and launch emulators directly through their CLIs:
+
+### Flutter
 ```bash
-# List directory contents
-adb shell ls -la /data/data/                      # App data directory
-adb shell ls -la /data/app/                       # Installed apps
-adb shell ls -la /system/app/                     # System apps
-adb shell ls -la /vendor/                         # Vendor partition
+# List all available Android & iOS emulators
+flutter emulators
 
-# Check file permissions
-adb shell stat /data/data/com.example.app/
-
-# Change permissions
-adb shell chmod 777 /path/to/file
-
-# Change ownership
-adb shell chown root:root /path/to/file
-
-# Read protected files
-adb shell cat /data/data/com.example.app/databases/app.db
-adb shell cat /proc/version                       # Kernel info
-adb shell cat /system/build.prop                  # Build properties
+# Launch a specific emulator by ID
+flutter emulators --launch <emulator_id>
 ```
 
----
-
-## Package & Application Management
-
+### React Native / Expo
 ```bash
-# List all packages
-adb shell pm list packages                        # All packages
-adb shell pm list packages -s                     # System packages
-adb shell pm list packages -3                     # Third-party packages
-adb shell pm list packages -u                     # Uninstalled packages
+# Run React Native on a specific Android emulator
+npx react-native run-android --deviceId=emulator-5554
 
-# Get package info
-adb shell dumpsys package com.example.app
-
-# Get app UID/GID
-adb shell cat /data/system/packages.list | grep com.example.app
-
-# Install APK
-adb install app.apk
-adb install -r app.apk                            # Replace existing
-adb install -g app.apk                            # Grant permissions
-
-# Uninstall app
-adb uninstall com.example.app
-
-# Start activity
-adb shell am start -n com.example.app/.MainActivity
-
-# Start service
-adb shell am startservice com.example.app/.MyService
-
-# Get app permissions
-adb shell dumpsys package com.example.app | grep android.permission
-
-# Grant permission at runtime
-adb shell pm grant com.example.app android.permission.CAMERA
-adb shell pm revoke com.example.app android.permission.CAMERA
+# Run React Native on a specific iOS simulator
+npx react-native run-ios --simulator="iPhone 15 Pro"
 ```
-
----
-
-## Database & Data Extraction
-
-```bash
-# Pull database from app
-adb pull /data/data/com.example.app/databases/app.db
-
-# Push file to emulator
-adb push local_file /data/data/com.example.app/
-
-# Access SQLite database
-adb shell sqlite3 /data/data/com.example.app/databases/app.db
-
-# Common SQLite commands (inside shell)
-.tables                                           # List tables
-.schema table_name                                # Show schema
-SELECT * FROM table_name;                         # Query data
-.dump table_name > /sdcard/backup.sql             # Export table
-
-# Read shared preferences
-adb shell cat /data/data/com.example.app/shared_prefs/prefs.xml
-
-# Pull entire app directory
-adb pull /data/data/com.example.app/ ./app_backup/
-```
-
----
-
-## Network & Traffic Analysis
-
-```bash
-# Get network interface info
-adb shell ifconfig
-adb shell ip addr
-
-# Test connectivity
-adb shell ping google.com
-
-# Get open ports
-adb shell netstat -tuln
-
-# Get network statistics
-adb shell netstat -i
-
-# Dump network configuration
-adb shell dumpsys connectivity
-
-# Check DNS
-adb shell getprop ro.dns1
-adb shell getprop ro.dns2
-
-# Capture network traffic (tcpdump)
-adb shell tcpdump -i any -w /sdcard/capture.pcap
-# Then: adb pull /sdcard/capture.pcap
-```
-
----
-
-## Process & Memory Analysis
-
-```bash
-# List all processes
-adb shell ps -A
-adb shell ps -A | grep com.example.app
-
-# Get process details
-adb shell ps -ef com.example.app
-
-# Monitor process memory
-adb shell dumpsys meminfo com.example.app
-
-# Get all running services
-adb shell dumpsys activity services
-
-# Get running activities
-adb shell dumpsys activity activities | grep mFocusedActivity
-
-# Memory usage
-adb shell free                                    # RAM usage
-adb shell df                                      # Disk usage
-```
-
----
-
-## Logging & Debugging
-
-```bash
-# Get logcat output
-adb logcat
-
-# Filter logs by app
-adb logcat | grep com.example.app
-
-# Filter by log level
-adb logcat *:W                                    # Warnings and above
-adb logcat *:E                                    # Errors only
-
-# Save logs to file
-adb logcat > logfile.txt
-
-# Clear logcat
-adb logcat -c
-
-# Get crash logs
-adb logcat | grep FATAL
-adb logcat | grep AndroidRuntime
-
-# Get system logs
-adb shell dmesg                                   # Kernel logs
-adb shell cat /var/log/logcat                     # System logcat history
-```
-
----
-
-## Frida & Dynamic Analysis
-
-```bash
-# Install Frida server on emulator
-adb push frida-server /data/local/tmp/
-adb shell chmod +x /data/local/tmp/frida-server
-adb shell /data/local/tmp/frida-server
-
-# Forward port (in separate terminal)
-adb forward tcp:27042 tcp:27042
-
-# List running processes (from Frida CLI)
-frida-ps -U
-
-# Attach to app
-frida -U com.example.app
-
-# Spawn app with Frida
-frida -U -f com.example.app
-```
-
----
-
-## Burp Suite Integration
-
-```bash
-# Set proxy on emulator
-adb shell settings put global http_proxy 10.0.2.2:8080
-
-# Remove proxy
-adb shell settings put global http_proxy :0
-
-# For HTTPS/Certificate Pinning
-# 1. Export Burp CA certificate
-# 2. Convert to .0 hash format
-# 3. Push to system certs:
-adb push burp_cert.0 /system/etc/security/cacerts/
-
-# Disable certificate pinning (if needed)
-# Use Frida script to bypass
-```
-
----
-
-## Intent & Broadcast Testing
-
-```bash
-# Send broadcast
-adb shell am broadcast -a android.intent.action.BOOT_COMPLETED
-
-# Start intent with data
-adb shell am start -a android.intent.action.VIEW -d "https://example.com"
-
-# Send intent with extras
-adb shell am start -a android.intent.action.SEND \
-  --es android.intent.extra.TEXT "Message"
-
-# List available intents
-adb shell dumpsys package resolvers
-```
-
----
-
-## Sensitive Data & Credentials
-
-```bash
-# Check for hardcoded credentials
-adb shell grep -r "password" /data/data/com.example.app/
-adb shell grep -r "apikey" /data/data/com.example.app/
-adb shell grep -r "token" /data/data/com.example.app/
-
-# Check SharedPreferences
-adb shell cat /data/data/com.example.app/shared_prefs/*.xml
-
-# Check environment variables
-adb shell printenv
-
-# Look for config files
-adb shell find /data/data/com.example.app/ -name "*.conf"
-adb shell find /data/data/com.example.app/ -name "*.xml"
-adb shell find /data/data/com.example.app/ -name "*.json"
-
-# Check app cache
-adb shell ls -la /data/data/com.example.app/cache/
-adb shell cat /data/data/com.example.app/cache/*
-```
-
----
-
-## File Transfer
-
-```bash
-# Push file to emulator
-adb push /path/to/local/file /data/local/tmp/
-
-# Pull file from emulator
-adb pull /data/data/com.example.app/file.db ./
-
-# Push entire directory
-adb push ./local_dir /data/local/tmp/
-
-# Pull entire directory
-adb pull /data/data/com.example.app/ ./app_backup/
-
-# Push APK and install
-adb push test.apk /data/local/tmp/
-adb shell pm install /data/local/tmp/test.apk
-```
-
----
-
-## Root & Privilege Escalation Testing
-
-```bash
-# Check current user
-adb shell whoami
-adb shell id
-
-# Check sudoers
-adb shell cat /etc/sudoers
-
-# List sudo commands available
-adb shell sudo -l
-
-# Check for SUID binaries
-adb shell find / -perm -4000 2>/dev/null
-
-# Check capabilities
-adb shell getcap /path/to/binary
-
-# Test privilege escalation
-adb shell su  # Should work on rooted emulator
-```
-
----
-
-## WebView & JavaScript Debugging
-
-```bash
-# Check WebView version
-adb shell dumpsys package com.android.webview
-
-# Enable WebView debugging
-adb shell setprop log.tag.WebView VERBOSE
-
-# Get WebView processes
-adb shell ps | grep webview
-
-# Check for JavaScript enabled
-adb shell dumpsys package com.example.app | grep webview
-```
-
----
-
-## Reverse Engineering
-
-```bash
-# Pull APK from emulator
-adb shell pm path com.example.app                 # Get APK path
-adb pull /data/app/com.example.app-ABC/base.apk
-
-# Decompile APK
-apktool d base.apk
-jadx base.apk
-
-# Check APK signature
-jarsigner -verify -verbose -certs base.apk
-
-# Extract certificate info
-adb shell dumpsys package com.example.app | grep Certificates
-```
-
----
-
-## Custom Shell Scripts (One-Liners)
-
-```bash
-# Find all data files in app directory
-adb shell find /data/data/com.example.app -type f
-
-# Search for strings in files
-adb shell grep -r "SECRET_KEY" /data/data/
-
-# Monitor app startup
-adb shell dumpsys activity intents | grep com.example.app
-
-# Get all app URLs/Intents
-adb shell dumpsys package com.example.app | grep -i intent
-
-# Monitor file access
-adb shell strace -f -e openat -p $(adb shell pidof com.example.app)
-
-# Check app certificate pinning
-adb shell dumpsys package com.example.app | grep -i pin
-```
-
----
-
-## Common Security Research Scenarios
-
-### Scenario 1: Extract App Database
-```bash
-adb root
-adb shell
-cd /data/data/com.example.app/databases/
-ls -la
-sqlite3 app.db ".tables"
-sqlite3 app.db "SELECT * FROM users;" 
-exit
-adb pull /data/data/com.example.app/databases/app.db ./
-```
-
-### Scenario 2: Monitor App Permissions
-```bash
-adb shell dumpsys package com.example.app | grep -A 100 "granted permissions"
-```
-
-### Scenario 3: Capture Network Traffic
-```bash
-adb shell tcpdump -i any -w /sdcard/traffic.pcap &
-# Run app actions
-# Stop with: adb shell killall tcpdump
-adb pull /sdcard/traffic.pcap ./
-# Analyze with Wireshark
-```
-
-### Scenario 4: Hook Method with Frida
-```bash
-# Create hook.js
-Java.perform(function() {
-  var MainActivity = Java.use("com.example.app.MainActivity");
-  MainActivity.sensitiveMethod.implementation = function(arg1) {
-    console.log("sensitiveMethod called with: " + arg1);
-    return this.sensitiveMethod(arg1);
-  };
-});
-
-# Run:
-frida -U -l hook.js -f com.example.app
-```
-
-### Scenario 5: Bypass Certificate Pinning
-```bash
-# Use Frida to hook SSL verification
-# Download universal unpinner script or write custom one
-frida -U -l unpinner.js -f com.example.app
-```
-
----
-
-## Useful Tools & Setup
-
-```bash
-# Install useful tools in emulator
-adb shell pm install sqlite3
-adb shell pm install strace
-adb shell pm install tcpdump
-
-# Or manually:
-adb push sqlite3 /data/local/tmp/
-adb shell chmod +x /data/local/tmp/sqlite3
-```
-
----
-
-## Tips & Best Practices
-
-✅ **Always backup** before testing: `adb pull /data/data/com.example.app/ ./backup/`
-
-✅ **Use separate emulator instances** for different test scenarios
-
-✅ **Disable SELinux** for testing: `adb shell setenforce 0`
-
-✅ **Enable USB Debugging** in emulator settings
-
-✅ **Snapshot before testing** invasive changes
-
-✅ **Use logcat filtering** to focus on specific apps
-
-✅ **Combine tools**: adb + Frida + Burp Suite for comprehensive testing
-
-✅ **Check file permissions** before accessing sensitive data
-
-✅ **Monitor background processes** while app is running
-
----
-
-## Quick Reference
-
-| Task | Command |
-|------|---------|
-| Root shell | `adb shell` (if rooted) |
-| List apps | `adb shell pm list packages` |
-| Install APK | `adb install app.apk` |
-| Pull file | `adb pull /path/file ./` |
-| Push file | `adb push ./file /path/` |
-| View logs | `adb logcat` |
-| Check props | `adb shell getprop` |
-| Network info | `adb shell netstat -tuln` |
-| Processes | `adb shell ps -A` |
-| SQLite query | `adb shell sqlite3 /path/app.db` |
-
----
-
-**Last Updated:** 2026
-**For:** Android Security Research & Testing
