@@ -91,6 +91,12 @@ Ideal for rapid prototyping, MVPs (Minimum Viable Products), or internal busines
 
 ---
 
+## Reference
+
+- https://developer.android.com/develop/ui/compose/components
+- https://m3.material.io/
+
+
 ## Summary Comparison
 
 | Approach | Primary Languages | Performance | Code Reusability | Best For |
