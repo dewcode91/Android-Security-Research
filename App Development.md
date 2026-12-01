@@ -95,6 +95,9 @@ Ideal for rapid prototyping, MVPs (Minimum Viable Products), or internal busines
 
 - https://developer.android.com/develop/ui/compose/components
 - https://m3.material.io/
+- https://developer.android.com/training/testing/other-components/ui-automator#kotlin
+- https://developer.android.com/guide/topics/ui/accessibility/testing
+- https://developer.android.com/quality/user-experience
 
 
 ## Summary Comparison
