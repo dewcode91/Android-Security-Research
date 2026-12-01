@@ -98,7 +98,7 @@ Ideal for rapid prototyping, MVPs (Minimum Viable Products), or internal busines
 - https://developer.android.com/training/testing/other-components/ui-automator#kotlin
 - https://developer.android.com/guide/topics/ui/accessibility/testing
 - https://developer.android.com/quality/user-experience
-
+- https://developers.google.com/android/play-protect/warning-dev-guidance
 
 ## Summary Comparison
 
